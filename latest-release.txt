@@ -1,1 +1,1 @@
-https://github.com/kevindebosscher/s4565-controller/releases/download/r3.1.1/s4565-controller-r3.1.1.bin
+https://github.com/kevindebosscher/s4565-controller/releases/download/r3.8.6/bsc_s4565_firmware_v3.8.6_OTA.bin
