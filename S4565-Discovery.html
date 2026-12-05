@@ -1,423 +1,407 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <title>S4565 Controller Discovery</title>
-    <meta name="viewport" content="width=device-width,initial-scale=1">
-    
-    <!-- Magnifying Glass Favicon -->
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='35' cy='35' r='25' fill='none' stroke='%23e67e22' stroke-width='8'/%3E%3Cline x1='54' y1='54' x2='85' y2='85' stroke='%23e67e22' stroke-width='8' stroke-linecap='round'/%3E%3C/svg%3E">
-    
-    <style>
-        * { box-sizing: border-box; }
-        body { 
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; 
-            padding: 20px; 
-            background: #ffffff;
-            margin: 0;
-            min-height: 100vh;
-        }
-        .container { 
-            max-width: 900px; 
-            margin: auto; 
-            background: white; 
-            padding: 30px; 
-            border-radius: 15px; 
-            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
-            border: 2px solid #e0e0e0;
-        }
-        h1 { 
-            color: #e67e22; 
-            margin: 0 0 10px 0; 
-            font-size: 32px;
-            text-align: center;
-        }
-        .subtitle {
-            text-align: center;
-            color: #666;
-            margin-bottom: 30px;
-            font-size: 16px;
-        }
-        .input-group { 
-            margin: 20px 0; 
-            text-align: center;
-        }
-        .input-group label { 
-            display: block; 
-            margin-bottom: 8px; 
-            font-weight: 600;
-            color: #333;
-        }
-        .input-group input { 
-            padding: 12px 20px; 
-            border: 2px solid #ddd; 
-            border-radius: 8px; 
-            width: 250px; 
-            font-size: 16px;
-            text-align: center;
-            transition: border 0.3s;
-        }
-        .input-group input:focus {
-            outline: none;
-            border-color: #e67e22;
-        }
-        .hint {
-            font-size: 12px; 
-            color: #999; 
-            margin: 5px 0;
-        }
-        button { 
-            background: linear-gradient(to bottom, #e67e22, #d35400); 
-            color: white; 
-            padding: 15px 40px; 
-            border: none; 
-            border-radius: 10px; 
-            font-size: 18px; 
-            cursor: pointer; 
-            font-weight: 600;
-            display: block;
-            margin: 20px auto;
-            transition: transform 0.2s, box-shadow 0.2s;
-            box-shadow: 0 4px 15px rgba(230, 126, 34, 0.4);
-        }
-        button:hover { 
-            transform: translateY(-2px);
-            box-shadow: 0 6px 20px rgba(230, 126, 34, 0.6);
-        }
-        button:active {
-            transform: translateY(0);
-        }
-        button:disabled { 
-            background: #ccc; 
-            cursor: not-allowed;
-            transform: none;
-            box-shadow: none;
-        }
-        #progress { 
-            display: none; 
-            margin: 30px 0; 
-        }
-        .progress-bar { 
-            width: 100%; 
-            height: 35px; 
-            background: #e0e0e0; 
-            border-radius: 10px; 
-            overflow: hidden;
-            box-shadow: inset 0 2px 5px rgba(0,0,0,0.1);
-        }
-        .progress-fill { 
-            height: 100%; 
-            background: linear-gradient(to right, #e67e22, #f39c12); 
-            transition: width 0.3s; 
-            text-align: center; 
-            line-height: 35px; 
-            color: white; 
-            font-weight: bold;
-            font-size: 14px;
-        }
-        .progress-text {
-            text-align: center;
-            margin-bottom: 10px;
-            font-weight: 600;
-            color: #555;
-        }
-        .device { 
-            background: linear-gradient(to bottom, #fafafa, #f5f5f5); 
-            padding: 25px; 
-            margin: 20px 0; 
-            border-radius: 12px; 
-            border-left: 6px solid #e67e22; 
-            box-shadow: 0 3px 10px rgba(0,0,0,0.1);
-            transition: transform 0.2s;
-        }
-        .device:hover {
-            transform: translateX(5px);
-        }
-        .device h3 { 
-            margin: 0 0 15px 0; 
-            color: #333; 
-            font-size: 22px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            flex-wrap: wrap;
-        }
-        .device a { 
-            color: #007bff; 
-            text-decoration: none; 
-            font-weight: bold; 
-            font-size: 16px;
-            word-break: break-all;
-        }
-        .device a:hover { 
-            text-decoration: underline; 
-        }
-        .status { 
-            padding: 8px 0; 
-            color: #555; 
-            font-size: 14px;
-            display: flex;
-        }
-        .status strong { 
-            display: inline-block; 
-            width: 120px;
-            color: #333;
-            flex-shrink: 0;
-        }
-        .badge { 
-            display: inline-block; 
-            padding: 5px 12px; 
-            border-radius: 20px; 
-            font-size: 12px; 
-            font-weight: bold;
-            margin-top: 5px;
-        }
-        .badge-running { 
-            background: #d4edda; 
-            color: #155724; 
-        }
-        .badge-stopped { 
-            background: #f8d7da; 
-            color: #721c24; 
-        }
-        .info { 
-            background: #e3f2fd; 
-            padding: 20px; 
-            border-radius: 10px; 
-            margin: 25px 0; 
-            border-left: 5px solid #2196f3;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
-        }
-        .ios-note {
-            background: #f0f0f0;
-            padding: 15px;
-            border-radius: 8px;
-            margin: 15px 0;
-            font-size: 13px;
-            color: #555;
-            border-left: 4px solid #999;
-        }
-        .no-results {
-            background: #fff3cd;
-            border-left: 5px solid #ffc107;
-            padding: 20px;
-            border-radius: 10px;
-            text-align: center;
-            margin: 20px 0;
-        }
-        .no-results ul {
-            text-align: left;
-            display: inline-block;
-            margin: 10px 0;
-        }
-        .results-header {
-            color: #e67e22;
-            text-align: center;
-            margin: 30px 0 20px 0;
-            font-size: 24px;
-            border-bottom: 3px solid #e67e22;
-            padding-bottom: 10px;
-        }
-        @media (max-width: 600px) {
-            .container { 
-                padding: 20px;
-                margin: 10px;
-            }
-            h1 { font-size: 24px; }
-            button { 
-                width: 100%;
-                padding: 15px 20px;
-            }
-            .input-group input { 
-                width: 100%;
-                max-width: 300px;
-            }
-            .status { 
-                flex-direction: column; 
-            }
-            .status strong { 
-                width: 100%; 
-                margin-bottom: 5px; 
-            }
-            .device h3 {
-                font-size: 18px;
-                flex-direction: column;
-                align-items: flex-start;
-            }
-            .badge {
-                margin-top: 10px;
-            }
-        }
-    </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d0f12">
+<title>S4565 Finder</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%230d0f12'/%3E%3Cpath d='M12 3.5c.3 2.7 1.8 4 2.7 5.8.9 1.8.9 3.6.9 4.5a3.6 3.6 0 01-7.2 0c0-.9.3-1.8.9-2.7.2.9.7 1.35 1.35 1.35.8 0 1.35-.6 1.35-1.4 0-1.3-1.1-2-1.1-3.6 0-1.6.6-2.9 1.1-3.95z' fill='none' stroke='%23e07b2e' stroke-width='1.3'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+  /* Same look as the controller app (bsc-s4565-app.html): one family of pages. */
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; margin: 0; padding: 0; }
+  :root {
+    --ink: #0d0f12; --ink-soft: #16191e; --panel: #1b1f26;
+    --ember: #e07b2e; --ember-bright: #f2933f; --bronze: #c98a4b;
+    --mist: #e8e6e2; --muted: #8a8f98; --line: #2a2f38; --sage: #8ba888; --alert: #cf6b5a;
+  }
+  html, body { background: var(--ink); }
+  body { font-family: 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; color: var(--mist);
+    min-height: 100vh; padding: env(safe-area-inset-top) 16px calc(24px + env(safe-area-inset-bottom)); }
+  .wrap { max-width: 720px; margin: 0 auto; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; }
+
+  /* Head - as the app's connect screen */
+  .head { text-align: center; padding: 40px 10px 26px; border-bottom: 1px solid var(--line); }
+  .flame-wrap { position: relative; width: 96px; height: 96px; margin: 0 auto 18px; display: flex; align-items: center; justify-content: center; }
+  .glow { position: absolute; inset: 0; background: radial-gradient(circle, rgba(224,123,46,.35), transparent 65%); filter: blur(8px); }
+  .flame { width: 54px; height: 54px; position: relative; z-index: 1; }
+  .head h1 { font-size: 22px; font-weight: 300; letter-spacing: .1em; text-transform: uppercase; }
+  .head p { color: var(--bronze); font-size: 11px; letter-spacing: .24em; text-transform: uppercase; margin-top: 6px; }
+
+  .section { padding: 20px; margin: 18px 0; border: 1px solid var(--line); border-radius: 14px; background: var(--ink-soft); }
+  .section h2 { font-size: 12px; font-weight: 500; color: var(--bronze); margin: 0 0 16px; letter-spacing: .2em; text-transform: uppercase; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .field label { display: block; color: var(--bronze); font-size: 11px; font-weight: 500; margin-bottom: 8px; letter-spacing: .18em; text-transform: uppercase; }
+  textarea { width: 100%; height: 108px; resize: vertical; padding: 12px 14px; background: var(--ink); border: 1px solid var(--line);
+    border-radius: 10px; color: var(--mist); font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; transition: border-color .25s; }
+  textarea:focus { outline: none; border-color: var(--ember); }
+  textarea::placeholder { color: #5a6068; }
+  .hint { font-size: 12px; color: var(--muted); margin-top: 8px; line-height: 1.6; }
+  .hint code { color: var(--mist); }
+
+  .actions { display: flex; gap: 8px; margin-top: 18px; }
+  .primary-btn { flex: 2; min-height: 52px; border-radius: 12px; background: rgba(224,123,46,.12); border: 1px solid rgba(224,123,46,.55);
+    color: var(--ember-bright); font: 600 13px 'Roboto', sans-serif; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
+  .primary-btn:active { transform: scale(.98); }
+  .ghost-btn { flex: 1; display: inline-flex; align-items: center; justify-content: center; background: transparent; color: var(--bronze);
+    border: 1px solid rgba(201,138,75,.38); border-radius: 10px; padding: 9px 10px; font: 600 13px 'Roboto', sans-serif;
+    text-decoration: none; cursor: pointer; }
+  .ghost-btn:active { background: rgba(201,138,75,.10); }
+  .ghost-btn.accent { background: rgba(224,123,46,.12); border-color: rgba(224,123,46,.55); color: var(--ember-bright); }
+  button:disabled { opacity: .45; cursor: default; }
+
+  .progress { margin-top: 18px; }
+  .ptext { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 8px; letter-spacing: .03em; }
+  .bar { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
+  .bar > div { height: 100%; width: 0; background: linear-gradient(to right, var(--bronze), var(--ember-bright)); transition: width .3s; }
+  .net { display: none; margin-top: 14px; padding: 10px 12px; border: 1px solid rgba(139,168,136,.45); border-radius: 10px;
+    background: rgba(139,168,136,.10); color: var(--sage); font-size: 13px; }
+  .warn { display: none; margin: 18px 0 0; padding: 12px 14px; border: 1px solid rgba(207,107,90,.5); border-radius: 12px;
+    background: rgba(207,107,90,.10); color: var(--alert); font-size: 13px; line-height: 1.5; }
+
+  /* Controllers - as the app's unit rows */
+  .unit { background: var(--ink); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; margin-bottom: 12px; }
+  .unit-top { display: flex; align-items: center; gap: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+  .u-ico { width: 22px; height: 22px; flex: 0 0 22px; fill: #4a5058; }
+  .u-txt { flex: 1; min-width: 0; }
+  .u-name { font-weight: 600; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .u-sub { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .u-state { display: flex; align-items: center; gap: 6px; font-size: 11px; letter-spacing: .3px; text-transform: uppercase; color: var(--muted); }
+  .u-dot { width: 8px; height: 8px; border-radius: 50%; background: #3a3f46; }
+  .unit.s-on .u-ico { fill: var(--ember-bright); filter: drop-shadow(0 0 6px rgba(242,147,63,.65)); }
+  .unit.s-on .u-state { color: var(--ember-bright); }
+  .unit.s-on .u-dot { background: var(--ember-bright); box-shadow: 0 0 7px rgba(242,147,63,.7); }
+  .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 9px 0; font-size: 14px; border-bottom: 1px solid var(--line); }
+  .row .k { color: var(--muted); flex: 0 0 auto; }
+  .row .v { font-weight: 500; text-align: right; overflow-wrap: anywhere; }
+  .copy { margin-left: 6px; background: transparent; color: var(--muted); border: 1px solid var(--line); border-radius: 7px; padding: 2px 8px; font: 500 11px 'Roboto', sans-serif; cursor: pointer; }
+  .links { display: flex; gap: 8px; margin-top: 12px; }
+  .empty { color: var(--muted); text-align: center; padding: 26px 0; font-size: 14px; }
+  .foot { font-size: 12px; color: var(--muted); text-align: center; line-height: 1.6; margin-top: 6px; }
+
+  @media (max-width: 640px) {
+    .grid { grid-template-columns: 1fr; }
+    .section { padding: 16px; }
+    .links { flex-wrap: wrap; }
+    .links .ghost-btn { flex: 1 1 45%; }
+    .links .ghost-btn.accent { flex-basis: 100%; }
+  }
+</style>
 </head>
 <body>
-    <div class="container">
-        <h1>🔥 S4565 Controller Discovery</h1>
-        <p class="subtitle">Find all fireplace controllers on your network</p>
-        
-        <div class="info">
-            <strong>📡 How it works:</strong> This tool scans your network to discover all S4565 controllers. 
-            Works on any device and any network, even if mDNS (.local) is blocked.
-        </div>
+<div class="wrap">
+  <div class="head">
+    <div class="flame-wrap"><div class="glow"></div><svg class="flame" viewBox="0 0 24 24" fill="none" stroke="#e07b2e" stroke-width="1.2" aria-hidden="true"><path d="M12 2c.3 3 2 4.5 3 6.5 1 2 1 4 1 5a4 4 0 01-8 0c0-1 .3-2 1-3 .2 1 .8 1.5 1.5 1.5.9 0 1.5-.7 1.5-1.6 0-1.4-1.2-2.2-1.2-4C10.8 4.9 11.5 3.4 12 2z"/></svg></div>
+    <h1>S4565 Finder</h1>
+    <p>Fireplace controllers on this network</p>
+  </div>
 
-        <div class="ios-note">
-            <strong>📱 Using on iPhone/iPad?</strong> This page works perfectly in Safari! You can also bookmark it or add to home screen for quick access.
-        </div>
-        
-        <div class="input-group">
-            <label>🌐 Network Subnet (first 3 numbers of your IP)</label>
-            <input type="text" id="subnet" value="192.168.10" placeholder="e.g., 192.168.1">
-            <p class="hint">Enter the first 3 parts of your network IP. Will scan .1 through .254</p>
-        </div>
-        
-        <button onclick="scanNetwork()" id="scanBtn">🔍 Start Network Scan</button>
-        
-        <div id="progress">
-            <p class="progress-text" id="progressText">Scanning: 0/254</p>
-            <div class="progress-bar">
-                <div class="progress-fill" id="progressFill" style="width: 0%">0%</div>
-            </div>
-        </div>
-        
-        <div id="results"></div>
+  <div class="warn" id="httpsWarn">This page is opened over https. Browsers block requests from an https page to the controllers (plain http). Save the file and open it from your computer instead.</div>
+
+  <div class="section">
+    <h2>Scan</h2>
+    <div class="grid">
+      <div class="field">
+        <label for="nets">Networks to scan</label>
+        <textarea id="nets" spellcheck="false"></textarea>
+        <p class="hint">One per line: <code>192.168.1</code> scans .1 to .254. Ranges that do not exist are skipped; every silent address is asked twice.</p>
+      </div>
+      <div class="field">
+        <label for="hosts">Names or addresses (optional)</label>
+        <textarea id="hosts" spellcheck="false" placeholder="fireplace-3f2a.local&#10;192.168.1.57"></textarea>
+        <p class="hint">Checked first. <code>192.168.4.1</code> (a controller in Access Point mode) is always checked.</p>
+      </div>
     </div>
+    <div class="actions">
+      <button class="primary-btn" id="btnScan">Start scan</button>
+      <button class="ghost-btn" id="btnStop" disabled>Stop</button>
+      <button class="ghost-btn" id="btnCsv" disabled>Export CSV</button>
+    </div>
+    <div class="progress">
+      <div class="ptext"><span id="status">Ready</span></div>
+      <div class="bar"><div id="bar"></div></div>
+    </div>
+    <div class="net" id="net"></div>
+  </div>
 
-    <script>
-        async function scanNetwork() {
-            const subnet = document.getElementById('subnet').value.trim();
-            
-            // Validate subnet
-            const parts = subnet.split('.');
-            if (parts.length !== 3 || parts.some(p => isNaN(p) || p < 0 || p > 255)) {
-                alert('❌ Invalid subnet!\n\nUse format: 192.168.1');
-                return;
-            }
-            
-            const resultsDiv = document.getElementById('results');
-            const progressDiv = document.getElementById('progress');
-            const progressText = document.getElementById('progressText');
-            const progressFill = document.getElementById('progressFill');
-            const scanBtn = document.getElementById('scanBtn');
-            
-            resultsDiv.innerHTML = '';
-            progressDiv.style.display = 'block';
-            scanBtn.disabled = true;
-            scanBtn.textContent = '⏳ Scanning...';
-            
-            const devices = [];
-            let scanned = 0;
-            
-            // Scan in batches
-            const batchSize = 25;
-            for (let start = 1; start <= 254; start += batchSize) {
-                const batchPromises = [];
-                
-                for (let i = start; i < start + batchSize && i <= 254; i++) {
-                    const ip = `${subnet}.${i}`;
-                    
-                    batchPromises.push(
-                        fetch(`http://${ip}/api/discover`, { 
-                            method: 'GET',
-                            signal: AbortSignal.timeout(2000)
-                        })
-                        .then(response => response.json())
-                        .then(data => {
-                            if (data.success) {
-                                devices.push({ ip, ...data });
-                                console.log('✓ Found:', ip);
-                            }
-                        })
-                        .catch(() => {}) // Silent fail
-                    );
-                }
-                
-                await Promise.allSettled(batchPromises);
-                scanned = Math.min(start + batchSize - 1, 254);
-                const progress = (scanned / 254) * 100;
-                progressFill.style.width = progress + '%';
-                progressFill.textContent = Math.round(progress) + '%';
-                progressText.textContent = `Scanning: ${scanned}/254 (${devices.length} found)`;
-            }
-            
-            progressDiv.style.display = 'none';
-            scanBtn.disabled = false;
-            scanBtn.textContent = '🔍 Start Network Scan';
-            
-            if (devices.length === 0) {
-                resultsDiv.innerHTML = `
-                    <div class="no-results">
-                        <h3>⚠️ No Controllers Found</h3>
-                        <p><strong>Possible reasons:</strong></p>
-                        <ul>
-                            <li>Controllers are powered off</li>
-                            <li>Wrong subnet (check your WiFi IP)</li>
-                            <li>Controllers on different network</li>
-                            <li>Network security blocking scan</li>
-                        </ul>
-                    </div>
-                `;
-            } else {
-                resultsDiv.innerHTML = `<h2 class="results-header">✅ Found ${devices.length} Controller${devices.length !== 1 ? 's' : ''}</h2>`;
-                
-                // Sort by IP
-                devices.sort((a, b) => {
-                    const aNum = parseInt(a.ip.split('.').pop());
-                    const bNum = parseInt(b.ip.split('.').pop());
-                    return aNum - bNum;
-                });
-                
-                devices.forEach(device => {
-                    const uptimeHours = Math.floor(device.uptime / 3600);
-                    const uptimeMinutes = Math.floor((device.uptime % 3600) / 60);
-                    const statusBadge = device.running 
-                        ? '<span class="badge badge-running">● RUNNING</span>' 
-                        : '<span class="badge badge-stopped">○ STOPPED</span>';
-                    
-                    let signalIcon = device.rssi > -50 ? '📶📶📶' : device.rssi > -70 ? '📶📶' : '📶';
-                    
-                    resultsDiv.innerHTML += `
-                        <div class="device">
-                            <h3>
-                                <span>🔥 ${device.fireplace}</span>
-                                ${statusBadge}
-                            </h3>
-                            <div class="status">
-                                <strong>🌐 IP:</strong> 
-                                <a href="http://${device.ip}" target="_blank">${device.ip}</a>
-                            </div>
-                            <div class="status">
-                                <strong>🏷️ Hostname:</strong> 
-                                <a href="http://${device.hostname}.local" target="_blank">${device.hostname}.local</a>
-                            </div>
-                            <div class="status">
-                                <strong>🔖 MAC:</strong> 
-                                ${device.mac}
-                            </div>
-                            <div class="status">
-                                <strong>📋 Version:</strong> 
-                                ${device.version}
-                            </div>
-                            <div class="status">
-                                <strong>📡 WiFi:</strong> 
-                                ${device.ssid} ${signalIcon} (${device.rssi} dBm)
-                            </div>
-                            <div class="status">
-                                <strong>⏱️ Uptime:</strong> 
-                                ${uptimeHours}h ${uptimeMinutes}m
-                            </div>
-                        </div>
-                    `;
-                });
-            }
-        }
-        
-        // Auto-detect subnet from browser URL
-        window.addEventListener('load', () => {
-            const hostname = window.location.hostname;
-            if (hostname.match(/^\d+\.\d+\.\d+\.\d+$/)) {
-                const parts = hostname.split('.');
-                document.getElementById('subnet').value = parts.slice(0, 3).join('.');
-            }
-        });
-    </script>
+  <div class="section">
+    <h2>Controllers</h2>
+    <div id="rows"><div class="empty">No controllers found yet.</div></div>
+  </div>
+  <p class="foot">Chrome and Edge may ask for permission to reach devices on the local network. Allow it, or nothing can be found.</p>
+</div>
+<script>
+'use strict';
+const FLAME_SVG = '<svg class="u-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c.3 3 2 4.5 3 6.5 1 2 1 4 1 5a4 4 0 01-8 0c0-1 .3-2 1-3 .2 1 .8 1.5 1.5 1.5.9 0 1.5-.7 1.5-1.6 0-1.4-1.2-2.2-1.2-4C10.8 4.9 11.5 3.4 12 2z"/></svg>';
+// Scan strategy, tuned for a laptop on WiFi:
+//  1. Typed names/addresses and 192.168.4.1 (Access Point mode).
+//  2. Find which of the listed networks actually exist: ask the usual router
+//     addresses (.1 .254 .2). Anything that answers at all - even with an error -
+//     proves the network is there. Networks that do not exist are skipped
+//     instead of costing minutes of time-outs.
+//  3. Scan every live network, 4 s per address, a moderate number in parallel.
+//  4. Ask every address that did not answer a second time. On WiFi a single
+//     lost first packet is common, and Windows only resends after ~3 s - one
+//     attempt is not enough to be sure a controller is not there.
+const DEFAULT_NETS = ['192.168.1','192.168.0','192.168.2','10.0.0','192.168.178','192.168.68','192.168.50','192.168.10'];
+const SCAN_TIMEOUT_MS  = 4000;
+const RETRY_TIMEOUT_MS = 5000;
+const LIVE_TIMEOUT_MS  = 3000;
+const WORKERS = 24;
+
+const $ = id => document.getElementById(id);
+const found = new Map();          // mac -> record
+let running = false, stopFlag = false;
+let doneCount = 0, totalCount = 0, phase = '';
+let queued = new Set();           // every address queued in the current pass
+let scannedNets = new Set();      // every /24 queued for scanning
+let liveNets = new Set();         // /24s known to exist
+let timedOut = [];                // addresses that did not answer at all
+let queue = [];
+let curTimeout = SCAN_TIMEOUT_MS;
+
+if (location.protocol === 'https:') $('httpsWarn').style.display = 'block';
+
+function load(k, d){ try { const v = localStorage.getItem(k); return v === null ? d : v; } catch(e){ return d; } }
+function save(k, v){ try { localStorage.setItem(k, v); } catch(e){} }
+$('nets').value  = load('s4565f.nets', DEFAULT_NETS.join('\n'));
+$('hosts').value = load('s4565f.hosts', '');
+
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+// Accepts 192.168.1  /  192.168.1.0/24  /  192.168.1.x  /  192.168.1.  -> "192.168.1"
+function toPrefix(line){
+  const m = line.trim().match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})(?:\.(?:\d{1,3}|x|\*)?)?(?:\/\d{1,2})?$/i);
+  if(!m) return null;
+  const p = [m[1], m[2], m[3]].map(Number);
+  if(p.some(n => n > 255)) return null;
+  return p.join('.');
+}
+const prefixOf = ip => { const m = String(ip).match(/^(\d+\.\d+\.\d+)\.\d+$/); return m ? m[1] : null; };
+
+function enqueueAddr(addr, front){
+  if(queued.has(addr)) return;
+  queued.add(addr);
+  totalCount++;
+  if(front) queue.unshift(addr); else queue.push(addr);
+}
+function enqueueNet(prefix, front){
+  if(!prefix || scannedNets.has(prefix)) return;
+  scannedNets.add(prefix);
+  liveNets.add(prefix);
+  const list = [];
+  for(let i = 1; i <= 254; i++) list.push(prefix + '.' + i);
+  if(front) list.reverse().forEach(a => enqueueAddr(a, true));
+  else list.forEach(a => enqueueAddr(a, false));
+}
+
+// The /24 networks covered by an address and netmask, so a wider customer
+// network (/23, /22) is covered too. Capped at four /24s.
+function netsFromMask(ip, mask){
+  const ipP = ip.split('.').map(Number), mP = (mask || '255.255.255.0').split('.').map(Number);
+  if(ipP.length !== 4 || mP.length !== 4 || ipP.some(isNaN) || mP.some(isNaN)) return [];
+  const third = mP[2], base = ipP[2] & third, size = 256 - third;
+  const out = [];
+  for(let t = base; t < base + Math.min(size, 4); t++) out.push(ipP[0] + '.' + ipP[1] + '.' + t);
+  return out;
+}
+
+// Result: {d} for a controller, {other:true} when something answered that is not
+// a controller (or refused), {timeout:true} when nothing answered in time.
+async function probe(addr, ms){
+  const ctrl = new AbortController();
+  let expired = false;
+  const t = setTimeout(() => { expired = true; ctrl.abort(); }, ms);
+  try {
+    const r = await fetch('http://' + addr + '/discover', {cache:'no-store', signal:ctrl.signal});
+    if(!r.ok) return {other:true};
+    let d = null;
+    try { d = await r.json(); } catch(e){ return {other:true}; }
+    if(!d || d.success !== true || !d.mac) return {other:true};
+    return {d};
+  } catch(e){
+    return expired ? {timeout:true} : {other:true};
+  } finally { clearTimeout(t); }
+}
+
+// Does this /24 exist? A router answering anything at all - a page, a refusal,
+// a CORS error - comes back well before the time-out.
+async function netIsLive(prefix){
+  const res = await Promise.all(['.1', '.254', '.2'].map(s => probe(prefix + s, LIVE_TIMEOUT_MS)));
+  res.forEach((r, i) => { if(r.d) addResult(prefix + ['.1', '.254', '.2'][i], r.d); });
+  return res.some(r => !r.timeout);
+}
+
+function addResult(addr, d){
+  const key = d.mac;
+  const rec = {
+    name: d.fireplace || d.hostname || 'S4565',
+    hostname: d.hostname || '',
+    ip: d.ip || addr,
+    version: d.version || '',
+    rssi: d.rssi,
+    ssid: d.ssid || '',
+    running: d.running === true || d.running === 'true',
+    mac: d.mac,
+    uptime: (typeof d.uptime === 'number') ? d.uptime : null,
+    ap: (d.ip === '192.168.4.1' || addr === '192.168.4.1')
+  };
+  const isNew = !found.has(key);
+  found.set(key, rec);
+  render();
+  if(!isNew) return;
+
+  // The controller's own network is live by definition.
+  const own = prefixOf(rec.ip);
+  if(own && !rec.ap) enqueueNet(own, true);
+
+  // Newer firmware also reports the address of THIS computer and the netmask:
+  // that is the real network, so scan it next.
+  if(d.client && d.client !== '0.0.0.0' && !rec.ap){
+    const nets = netsFromMask(d.client, d.netmask);
+    if(nets.length){
+      $('net').style.display = 'block';
+      $('net').textContent = 'This computer is on ' + d.client + ' - scanning ' + nets.map(n => n + '.x').join(', ') + ' first.';
+      nets.slice().reverse().forEach(n => enqueueNet(n, true));
+    }
+  }
+}
+
+function render(){
+  const box = $('rows');
+  if(!found.size){ box.innerHTML = '<div class="empty">No controllers found yet.</div>'; return; }
+  const list = Array.from(found.values()).sort((a, b) => a.name.localeCompare(b.name));
+  box.innerHTML = list.map(r => {
+    const host = r.hostname ? r.hostname + '.local' : '';
+    const st = r.running ? 's-on' : 's-off';
+    const wifi = r.ap ? 'Access Point' : esc(r.ssid) + (r.rssi ? ' &middot; ' + r.rssi + ' dBm' : '');
+    const up = (typeof r.uptime !== 'number') ? '' :
+      r.uptime >= 86400 ? Math.floor(r.uptime / 86400) + ' d ' + Math.floor((r.uptime % 86400) / 3600) + ' h'
+                        : Math.floor(r.uptime / 3600) + ' h ' + Math.floor((r.uptime % 3600) / 60) + ' min';
+    const links = [];
+    // The address found right now always works; a .local name can still point
+    // to an old address in the computer's cache after the router handed out a new one.
+    links.push('<a class="ghost-btn accent" href="http://' + esc(r.ip) + '/app" target="_blank" rel="noopener">Open app</a>');
+    if(host && !r.ap) links.push('<a class="ghost-btn" href="http://' + esc(host) + '/app" target="_blank" rel="noopener">App (.local)</a>');
+    links.push('<a class="ghost-btn" href="http://' + esc(r.ip) + '/" target="_blank" rel="noopener">Web UI</a>');
+    return '<div class="unit ' + st + '">' +
+      '<div class="unit-top">' + FLAME_SVG +
+        '<div class="u-txt"><div class="u-name">' + esc(r.name) + '</div><div class="u-sub">' + esc(host || r.ip) + '</div></div>' +
+        '<div class="u-state"><span class="u-dot"></span>' + (r.running ? 'Running' : 'Off') + '</div>' +
+      '</div>' +
+      '<div class="row"><span class="k">IP address</span><span class="v mono">' + esc(r.ip) + '</span></div>' +
+      (host ? '<div class="row"><span class="k">Hostname</span><span class="v mono">' + esc(host) + ' <button class="copy" data-copy="' + esc(host) + '">Copy</button></span></div>' : '') +
+      '<div class="row"><span class="k">Version</span><span class="v mono">' + esc(r.version) + '</span></div>' +
+      '<div class="row"><span class="k">WiFi</span><span class="v">' + wifi + '</span></div>' +
+      (up ? '<div class="row"><span class="k">Uptime</span><span class="v">' + up + '</span></div>' : '') +
+      '<div class="row"><span class="k">MAC</span><span class="v mono">' + esc(r.mac) + '</span></div>' +
+      '<div class="links">' + links.join('') + '</div>' +
+    '</div>';
+  }).join('');
+  $('btnCsv').disabled = false;
+}
+
+$('rows').addEventListener('click', e => {
+  const b = e.target.closest('button[data-copy]');
+  if(!b) return;
+  const txt = b.getAttribute('data-copy');
+  const done = () => { b.textContent = 'Copied'; setTimeout(() => b.textContent = 'Copy', 1200); };
+  if(navigator.clipboard) navigator.clipboard.writeText(txt).then(done, () => {});
+});
+
+function progress(){
+  const pct = !running ? (stopFlag ? 0 : 100) : (totalCount ? Math.round(doneCount / totalCount * 100) : 0);
+  $('bar').style.width = pct + '%';
+  const n = found.size + ' found';
+  $('status').textContent = running
+    ? phase + (totalCount ? ' ' + doneCount + ' / ' + totalCount : '') + ' - ' + n
+    : (stopFlag ? 'Stopped' : 'Done') + ' - ' + found.size + ' controller' + (found.size === 1 ? '' : 's') + ' found';
+}
+
+async function worker(){
+  while(!stopFlag && queue.length){
+    const addr = queue.shift();
+    const r = await probe(addr, curTimeout);
+    doneCount++;
+    if(r.d) addResult(addr, r.d);
+    else if(r.timeout) timedOut.push(addr);
+    progress();
+  }
+}
+async function runQueue(label, ms){
+  phase = label; curTimeout = ms; progress();
+  await Promise.all(Array.from({length: WORKERS}, worker));
+}
+
+async function scan(){
+  if(running) return;
+  save('s4565f.nets', $('nets').value);
+  save('s4565f.hosts', $('hosts').value);
+  running = true; stopFlag = false;
+  queued = new Set(); scannedNets = new Set(); liveNets = new Set();
+  queue = []; timedOut = [];
+  $('net').style.display = 'none';
+  $('btnScan').disabled = true; $('btnStop').disabled = false;
+
+  // 1. Direct candidates
+  doneCount = 0; totalCount = 0;
+  $('hosts').value.split(/\r?\n/).map(s => s.trim()).filter(Boolean)
+    .forEach(h => enqueueAddr(h.replace(/^https?:\/\//i, '').replace(/\/.*$/, ''), false));
+  enqueueAddr('192.168.4.1', false);
+  await runQueue('Checking addresses', RETRY_TIMEOUT_MS);
+  timedOut = [];
+
+  // 2. Which listed networks exist?
+  const bad = [], listed = [];
+  $('nets').value.split(/\r?\n/).map(s => s.trim()).filter(Boolean).forEach(l => {
+    const p = toPrefix(l);
+    if(p) { if(!listed.includes(p)) listed.push(p); } else bad.push(l);
+  });
+  if(bad.length) alert('Skipped, not a network: ' + bad.join(', '));
+  if(!stopFlag && listed.length){
+    phase = 'Looking for networks'; doneCount = 0; totalCount = 0; progress();
+    const live = await Promise.all(listed.map(netIsLive));
+    const alive = listed.filter((p, i) => live[i]);
+    // Nothing answered at all (blocked by the browser, or routers that ignore
+    // port 80): scan everything rather than nothing.
+    (alive.length ? alive : listed).forEach(p => enqueueNet(p, false));
+  }
+
+  // 3. Scan
+  doneCount = 0; totalCount = queue.length;
+  if(!stopFlag) await runQueue('Scanning', SCAN_TIMEOUT_MS);
+
+  // 4. Second chance for every address that stayed silent, on live networks only
+  if(!stopFlag){
+    const again = timedOut.filter(a => liveNets.has(prefixOf(a)));
+    timedOut = [];
+    queued = new Set(); queue = [];
+    doneCount = 0; totalCount = 0;
+    again.forEach(a => enqueueAddr(a, false));
+    if(queue.length) await runQueue('Second pass', RETRY_TIMEOUT_MS);
+  }
+
+  running = false;
+  $('btnScan').disabled = false; $('btnStop').disabled = true;
+  progress();
+}
+
+$('btnScan').onclick = scan;
+$('btnStop').onclick = () => { stopFlag = true; queue = []; };
+$('btnCsv').onclick = () => {
+  const head = ['Fireplace','Hostname','IP','Version','SSID','RSSI','State','Uptime (s)','MAC'];
+  const rows = Array.from(found.values()).map(r => [r.name, r.hostname ? r.hostname + '.local' : '', r.ip, r.version,
+    r.ap ? 'Access Point' : r.ssid, r.rssi, r.running ? 'Running' : 'Off', r.uptime == null ? '' : r.uptime, r.mac]);
+  const csv = [head].concat(rows).map(a => a.map(v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"').join(',')).join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], {type:'text/csv'}));
+  a.download = 's4565-controllers.csv';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+</script>
 </body>
 </html>
